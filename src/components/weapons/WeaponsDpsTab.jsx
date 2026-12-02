@@ -28,12 +28,21 @@ if (weaponsDpsData) {
   });
 }
 
+function getDpsPercentage(value, max) {
+  const dps = parseFloat(value);
+  return Number.isFinite(dps) && max > 0 ? (dps / max) * 100 : null;
+}
+
+function getMeterWidth(percentage) {
+  return percentage > 0 ? Math.min(100, Math.max(5, percentage)) : 0;
+}
+
 function WeaponModal({ weapon, weaponClass, maxStats, onClose }) {
   if (!weapon) return null;
 
   const weaponImg = getWeaponImage(weapon.name, weaponClass);
-  const burstPercent = maxStats.maxBurst > 0 ? Math.min(100, Math.max(5, (weapon.burstNum / maxStats.maxBurst) * 100)) : 0;
-  const cyclePercent = maxStats.maxCycle > 0 ? Math.min(100, Math.max(5, (weapon.cycleNum / maxStats.maxCycle) * 100)) : 0;
+  const burstPercent = getDpsPercentage(weapon.burst_dps, maxStats.maxBurst);
+  const cyclePercent = getDpsPercentage(weapon.cycle_dps, maxStats.maxCycle);
 
   return (
     <ModalOverlay titleId="weapon-modal-title" onClose={onClose}>
@@ -167,16 +176,16 @@ function WeaponModal({ weapon, weaponClass, maxStats, onClose }) {
                 <div
                   style={{
                     height: '100%',
-                    width: `${burstPercent}%`,
+                    width: `${getMeterWidth(burstPercent)}%`,
                     background: 'linear-gradient(90deg, #0891b2, var(--cyan))',
                     borderRadius: '4px',
                     transition: 'width 0.4s ease',
                   }}
                 />
               </div>
-              <span className="weapon-meter-caption">
+              {burstPercent !== null && <span className="weapon-meter-caption">
                 {Math.round(burstPercent)}% of class max ({Math.round(maxStats.maxBurst).toLocaleString()})
-              </span>
+              </span>}
             </div>
 
             {/* Cycle DPS */}
@@ -193,16 +202,16 @@ function WeaponModal({ weapon, weaponClass, maxStats, onClose }) {
                 <div
                   style={{
                     height: '100%',
-                    width: `${cyclePercent}%`,
+                    width: `${getMeterWidth(cyclePercent)}%`,
                     background: 'linear-gradient(90deg, #7c3aed, var(--purple))',
                     borderRadius: '4px',
                     transition: 'width 0.4s ease',
                   }}
                 />
               </div>
-              <span className="weapon-meter-caption">
+              {cyclePercent !== null && <span className="weapon-meter-caption">
                 {Math.round(cyclePercent)}% of class max ({Math.round(maxStats.maxCycle).toLocaleString()})
-              </span>
+              </span>}
             </div>
           </div>
 
@@ -284,8 +293,8 @@ export function WeaponsDpsTab() {
 
   // Max DPS values for the current weight class to scale relative visual bars
   const maxStats = useMemo(() => {
-    let maxBurst = 1;
-    let maxCycle = 1;
+    let maxBurst = 0;
+    let maxCycle = 0;
     const list = processedWeaponsData[selectedWeaponClass] || [];
     list.forEach(w => {
       if (w.burstNum > maxBurst) maxBurst = w.burstNum;

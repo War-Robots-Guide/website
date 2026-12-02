@@ -42,7 +42,11 @@ vi.mock('../../data/weapons_dps.json', () => ({
         notes: 'Blast shotgun'
       }
     ],
-    'Light Weapons': [],
+    'Light Weapons': [
+      { name: 'Light Leader', burst_dps: 1000, cycle_dps: 1000 },
+      { name: 'Light Weakling', burst_dps: 20, cycle_dps: 0 },
+      { name: 'Light Unknown', burst_dps: 'N/A', cycle_dps: '-' },
+    ],
     'Alpha Weapons': [],
     'Beta Weapons': []
   }
@@ -144,5 +148,19 @@ describe('WeaponsDpsTab', () => {
     const closeBtn = screen.getByLabelText('Close modal');
     fireEvent.click(closeBtn);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('labels low and zero DPS with their actual share of the class maximum', () => {
+    render(<WeaponsDpsTab />);
+    fireEvent.click(screen.getByRole('button', { name: 'Light', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'View DPS details for Light Weakling' }));
+
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByText('2% of class max (1,000)')).toBeInTheDocument();
+    expect(dialog.getByText('0% of class max (1,000)')).toBeInTheDocument();
+    fireEvent.click(dialog.getByRole('button', { name: 'Close modal' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'View DPS details for Light Unknown' }));
+    expect(within(screen.getByRole('dialog')).queryByText(/of class max/i)).not.toBeInTheDocument();
   });
 });
