@@ -7,6 +7,7 @@ import { Footer } from './components/common/Footer';
 import { SupportBanner } from './components/common/SupportBanner';
 import { AdazahiEasterEgg } from './components/common/AdazahiEasterEgg';
 import { RouteBackgrounds } from './components/common/RouteBackgrounds';
+import { RouteErrorBoundary } from './components/common/RouteErrorBoundary';
 import { DEFAULT_ROUTE_ID, ROUTES_BY_ID, getCanonicalUrl } from './config/routes';
 
 const lazyNamed = (loader, exportName) => lazy(() => (
@@ -121,9 +122,11 @@ function App() {
       <Header activeTab={activeTab} onTabChange={handleTabChange} isEasterEggActive={isEasterEggActive} />
 
       <main className={`main-content bg-theme-${activeTab}`}>
-        <Suspense fallback={<div className="route-loading" role="status">Loading guide…</div>}>
-          <ActiveTabComponent {...activeTabProps} />
-        </Suspense>
+        <RouteErrorBoundary key={activeTab}>
+          <Suspense fallback={<div className="route-loading" role="status">Loading guide…</div>}>
+            <ActiveTabComponent {...activeTabProps} />
+          </Suspense>
+        </RouteErrorBoundary>
       </main>
 
       <Footer onDeveloperClick={handleDeveloperClick} onAdazahiClick={handleAdazahiClick} />

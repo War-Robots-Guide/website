@@ -2,6 +2,7 @@ import { ROUTES } from '../../config/routes';
 
 export function Header({ activeTab, onTabChange, isEasterEggActive }) {
   const handleNavClick = (e, tab) => {
+    if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     onTabChange(tab);
   };
@@ -30,6 +31,7 @@ export function Header({ activeTab, onTabChange, isEasterEggActive }) {
             <a
               key={route.id}
               href={route.path}
+              aria-current={activeTab === route.id ? 'page' : undefined}
               className={`nav-item ${activeTab === route.id ? 'active' : ''}`}
               onClick={(e) => handleNavClick(e, route.id)}
             >
