@@ -1,9 +1,9 @@
-import { useEffect, useMemo } from 'react';
-import { createPortal } from 'react-dom';
+import { useMemo } from 'react';
 import { X } from 'lucide-react';
 import { getTierForName } from '../../utils/tierLookup';
 import { parseEquipmentOptions, parseBuildSpecialization } from '../../utils/buildEquipment';
 import { ModuleList } from '../common/ModuleList';
+import { ModalOverlay } from '../common/ModalOverlay';
 import {
   getRobotImage,
   getPilotImage,
@@ -47,21 +47,6 @@ function EquipmentOptions({ options, kind }) {
 }
 
 export function BuildDetailModal({ build, onClose }) {
-  useEffect(() => {
-    if (!build) return;
-    const origOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = origOverflow;
-    };
-  }, [build, onClose]);
-
   const bgImage = useMemo(() => {
     if (!build) return null;
     return getRobotImage(build.robot);
@@ -91,14 +76,8 @@ export function BuildDetailModal({ build, onClose }) {
   const isF2pNotRec = build.f2p_weapons?.toLowerCase().includes('not recommended');
   const tierKey = tier ? tier.toLowerCase() : 'z';
 
-  return createPortal(
-    <div 
-      className="modal-overlay" 
-      onClick={onClose} 
-      role="dialog" 
-      aria-modal="true" 
-      aria-labelledby="modal-title"
-    >
+  return (
+    <ModalOverlay titleId="modal-title" onClose={onClose}>
       <div
         className="modal-content text-left"
         style={{
@@ -106,7 +85,6 @@ export function BuildDetailModal({ build, onClose }) {
           position: 'relative',
           background: 'var(--bg-surface)',
         }}
-        onClick={(e) => e.stopPropagation()}
       >
         {/* Faded Background Robot Artwork */}
         {bgImage && (
@@ -291,7 +269,6 @@ export function BuildDetailModal({ build, onClose }) {
 
         </div>
       </div>
-    </div>,
-    document.body
+    </ModalOverlay>
   );
 }

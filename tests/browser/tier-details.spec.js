@@ -16,6 +16,25 @@ const categories = [
   'Robot Weapons', 'Titan Weapons',
 ];
 
+test('tier details contain keyboard focus and return it to the opening card', async ({ page }) => {
+  await page.goto('/tiers');
+  const trigger = page.getByRole('button', { name: /^View details for / }).first();
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+
+  const dialog = page.getByRole('dialog');
+  const close = dialog.getByRole('button', { name: 'Close modal' });
+  await expect(close).toBeFocused({ timeout: 5_000 });
+  await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(close).toBeFocused();
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
 for (const category of categories) {
   test(`${category} detail text stays readable above the artwork`, async ({ page }, testInfo) => {
     // Avoid external font availability changing rendering or delaying the test.

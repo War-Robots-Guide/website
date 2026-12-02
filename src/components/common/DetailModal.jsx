@@ -1,7 +1,7 @@
 import { parseRationaleAndTags } from '../../utils/rationaleTags';
 import { ModuleList } from './ModuleList';
+import { ModalOverlay } from './ModalOverlay';
 import { sortRoles } from '../../utils/roles';
-import { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { useMemo } from 'react';
 import weaponsDpsData from '../../data/weapons_dps.json';
@@ -103,33 +103,12 @@ export function DetailModal({ selectedItem, onClose }) {
     return parseRationaleAndTags(selectedItem?.data?.description);
   }, [selectedItem?.data?.description]);
 
-  useEffect(() => {
-    if (!selectedItem) return;
-    const origOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = origOverflow;
-    };
-  }, [selectedItem, onClose]);
-
   if (!selectedItem) return null;
   const isTierList = selectedItem.routeId === 'tiers';
 
   return (
-    <div 
-      className="modal-overlay" 
-      onClick={onClose} 
-      role="dialog" 
-      aria-modal="true" 
-      aria-labelledby="modal-title"
-    >
-      <div className="modal-content text-left" onClick={(e) => e.stopPropagation()}>
+    <ModalOverlay titleId="modal-title" onClose={onClose}>
+      <div className="modal-content text-left">
         {bgImage && (
           <div className="modal-faded-bg" aria-hidden="true">
             <img
@@ -440,6 +419,6 @@ export function DetailModal({ selectedItem, onClose }) {
           )}
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 }

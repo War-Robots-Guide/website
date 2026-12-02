@@ -1,10 +1,10 @@
 import { sortRoles } from '../../utils/roles';
-import { useEffect, useMemo } from 'react';
-import { createPortal } from 'react-dom';
+import { useMemo } from 'react';
 import { X } from 'lucide-react';
 import robotGuideData from '../../data/robot_guide.json';
 import { RatingBar } from '../common/RatingBar';
 import { SearchInput } from '../common/SearchInput';
+import { ModalOverlay } from '../common/ModalOverlay';
 import { getTierForName } from '../../utils/tierLookup';
 import { getRobotImage, getRoleIcon } from '../../utils/imageUtils';
 
@@ -45,26 +45,12 @@ export function HangarSelectorModal({ activeSlot, selectorSearchQuery, setSelect
     });
   }, [isTitanSlot, lowerCaseQuery]);
 
-  useEffect(() => {
-    const origOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = origOverflow;
-    };
-  }, [onClose]);
-
-  return createPortal(
-    <div className="modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="modal-content text-left" style={{ maxWidth: '600px' }} onClick={(e) => e.stopPropagation()}>
+  return (
+    <ModalOverlay titleId="hangar-selector-title" onClose={onClose}>
+      <div className="modal-content text-left" style={{ maxWidth: '600px' }}>
         <div className="modal-header">
           <div>
-            <h3 className="modal-title">
+            <h3 id="hangar-selector-title" className="modal-title">
               {isTitanSlot ? 'Select Titan' : `Select Robot for Slot ${activeSlot + 1}`}
             </h3>
           </div>
@@ -78,7 +64,7 @@ export function HangarSelectorModal({ activeSlot, selectorSearchQuery, setSelect
             placeholder={isTitanSlot ? "Search Titans..." : "Search Robots..."}
             value={selectorSearchQuery}
             onChange={(e) => setSelectorSearchQuery(e.target.value)}
-            autoFocus
+            data-modal-initial-focus
             aria-label={isTitanSlot ? "Search Titans" : "Search Robots"}
           />
 
@@ -213,7 +199,6 @@ export function HangarSelectorModal({ activeSlot, selectorSearchQuery, setSelect
           </div>
         </div>
       </div>
-    </div>,
-    document.body
+    </ModalOverlay>
   );
 }

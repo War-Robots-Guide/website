@@ -1,11 +1,11 @@
 import { WeaponComparison } from './WeaponComparison';
 import { PageHero } from '../common/PageHero';
 import { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import weaponsDpsData from '../../data/weapons_dps.json';
 import { SearchInput } from '../common/SearchInput';
 import { SlidingTabPills } from '../common/SlidingTabPills';
+import { ModalOverlay } from '../common/ModalOverlay';
 import { getWeaponImage } from '../../utils/imageUtils';
 
 // Pre-compute object mapping and lowercased fields
@@ -29,28 +29,14 @@ if (weaponsDpsData) {
 }
 
 function WeaponModal({ weapon, weaponClass, maxStats, onClose }) {
-  useEffect(() => {
-    const origOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = origOverflow;
-    };
-  }, [onClose]);
-
   if (!weapon) return null;
 
   const weaponImg = getWeaponImage(weapon.name, weaponClass);
   const burstPercent = maxStats.maxBurst > 0 ? Math.min(100, Math.max(5, (weapon.burstNum / maxStats.maxBurst) * 100)) : 0;
   const cyclePercent = maxStats.maxCycle > 0 ? Math.min(100, Math.max(5, (weapon.cycleNum / maxStats.maxCycle) * 100)) : 0;
 
-  return createPortal(
-    <div className="modal-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="weapon-modal-title">
+  return (
+    <ModalOverlay titleId="weapon-modal-title" onClose={onClose}>
       <div
         className="modal-content text-left"
         style={{
@@ -58,7 +44,6 @@ function WeaponModal({ weapon, weaponClass, maxStats, onClose }) {
           position: 'relative',
           background: 'var(--bg-surface)'
         }}
-        onClick={(e) => e.stopPropagation()}
       >
         <div className="modal-header modal-layer-header" >
           <div>
@@ -242,8 +227,7 @@ function WeaponModal({ weapon, weaponClass, maxStats, onClose }) {
 
         </div>
       </div>
-    </div>,
-    document.body
+    </ModalOverlay>
   );
 }
 
