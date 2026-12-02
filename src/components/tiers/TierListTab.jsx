@@ -11,6 +11,7 @@ import { getEquipmentAppearance } from '../../utils/equipmentTiers';
 import { SearchInput } from '../common/SearchInput';
 import { SlidingTabPills } from '../common/SlidingTabPills';
 import { getItemImage, extractTierTags, isNewTierItem, getRoleIcon, getUnitKey, latestEquipmentUpdate } from '../../utils/imageUtils';
+import { splitWeaponFamily } from '../../utils/weaponDpsLookup';
 
 // Pre-compute lowercased names and descriptions once outside the component
 const optimizedTiersData = tiersData ? JSON.parse(JSON.stringify(tiersData)) : {};
@@ -20,7 +21,7 @@ if (optimizedTiersData) {
     Object.keys(optimizedTiersData[cat]).forEach(tierLetter => {
       if (cat.includes('Weapons')) {
         optimizedTiersData[cat][tierLetter].items = optimizedTiersData[cat][tierLetter].items.flatMap(item =>
-          item.name.split(/[,/.]/).map(name => name.trim()).filter(Boolean).map(name => ({ ...item, name, family_name: item.name }))
+          splitWeaponFamily(item.name).map(name => ({ ...item, name, family_name: item.name }))
         );
       }
       optimizedTiersData[cat][tierLetter].items.forEach(item => {

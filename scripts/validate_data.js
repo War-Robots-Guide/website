@@ -2,6 +2,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { validatePilotTiers } from '../src/utils/pilotTiers.js';
+import { findWeaponDps, indexWeaponDps, splitWeaponFamily } from '../src/utils/weaponDpsLookup.js';
 import { fileURLToPath } from 'node:url';
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -11,7 +12,6 @@ const errors = [];
 // Track items for cross-file verification
 const definedRobots = new Set();
 const definedTitans = new Set();
-const definedWeapons = new Set();
 
 const referencedRobots = [];
 const referencedTitans = [];
@@ -105,8 +105,8 @@ function validateTiers(data) {
           referencedRobots.push({ name: item.name, path: `${tierPath}.items[${index}].name` });
         } else if (category === 'Titans') {
           referencedTitans.push({ name: item.name, path: `${tierPath}.items[${index}].name` });
-        } else if (['Robot Weapons', 'Titan Weapons'].includes(category)) {
-          referencedWeapons.push({ name: item.name, path: `${tierPath}.items[${index}].name` });
+        } else if (['Robot Weapons', 'Titan Weapons'].includes(category) && typeof item.name === 'string') {
+          referencedWeapons.push({ name: item.name, category, path: `${tierPath}.items[${index}].name` });
         }
       });
     }
@@ -198,10 +198,14 @@ function validateScores(scores, path) {
 }
 
 function validateWeapons(data) {
-  if (!data) return;
+  const definedWeapons = new Set();
+  const validWeapons = {};
+  if (!data) return validWeapons;
   for (const [weaponClass, weapons] of Object.entries(expectObject(data, 'weapons_dps'))) {
-    expectArray(weapons, `weapons_dps.${weaponClass}`).forEach((weapon, index) => {
+    validWeapons[weaponClass] = [];
+    expectArray(weapons, `weapons_dps.${weaponClass}`).forEach((entry, index) => {
       const path = `weapons_dps.${weaponClass}[${index}]`;
+      const weapon = expectObject(entry, path);
       expectNonEmptyString(weapon.name, `${path}.name`);
       expectNonEmptyString(weapon.range, `${path}.range`);
       expectString(weapon.notes, `${path}.notes`);
@@ -209,6 +213,8 @@ function validateWeapons(data) {
       expectDpsValue(weapon.cycle_dps, `${path}.cycle_dps`);
 
       // Track uniqueness (Warning only if notes also match, otherwise it is a variant)
+      if (typeof weapon.name !== 'string' || typeof weapon.notes !== 'string') return;
+      validWeapons[weaponClass].push(weapon);
       const normName = weapon.name.toLowerCase().trim();
       const uniqueKey = `${normName}::${weapon.notes.toLowerCase().trim()}`;
       if (definedWeapons.has(uniqueKey)) {
@@ -218,6 +224,7 @@ function validateWeapons(data) {
       }
     });
   }
+  return validWeapons;
 }
 
 function validateSpecializations(data) {
@@ -283,7 +290,7 @@ function cleanUnitName(name) {
 // --------------------------------------------------
 // CROSS-FILE DATA INTEGRITY VERIFICATION
 // --------------------------------------------------
-function runCrossFileChecks() {
+function runCrossFileChecks(weaponDpsIndex) {
   let warningCount = 0;
 
   // 1. Verify robots referenced in tiers exist in robot_guide
@@ -305,43 +312,15 @@ function runCrossFileChecks() {
   }
 
   // 3. Verify weapons referenced in tiers exist in weapons_dps
-  for (const weapon of referencedWeapons) {
-    const normName = cleanUnitName(weapon.name);
-    
-    // Family/broad names that do not need individual weapon verification
-    if (normName.includes('family') || 
-        normName.includes('weapons') || 
-        normName.includes('series') ||
-        normName === 'gas') {
-      continue;
-    }
-
-    // Split by comma, slash, 'and', 'or' to get individual weapons in a group
-    const parts = weapon.name.split(/,|\/|\band\b|\bor\b/)
-      .map(part => cleanUnitName(part))
-      .filter(part => part.length > 0);
-
-    let foundMatch = false;
-    for (const part of parts) {
-      // Direct exact match
-      // Note: definedWeapons stores "name::notes" lowercase, so we need to match the name prefix
-      let hasExact = false;
-      for (const uniqueKey of definedWeapons) {
-        const weaponNameInDps = uniqueKey.split('::')[0];
-        if (weaponNameInDps === part || weaponNameInDps.includes(part) || part.includes(weaponNameInDps)) {
-          hasExact = true;
-          break;
-        }
+  for (const { name, category, path } of referencedWeapons) {
+    for (const part of splitWeaponFamily(name)) {
+      // Broad names in the source describe a family, with no individual DPS record.
+      const normalized = cleanUnitName(part);
+      if (/\b(?:family|weapons|series)\b/.test(normalized) || normalized === 'gas') continue;
+      if (!findWeaponDps(weaponDpsIndex, part, category)) {
+        console.warn(`[Data Integrity Warning] ${path}: Weapon '${part}' referenced in tiers has no matching DPS record in ${category}`);
+        warningCount++;
       }
-      if (hasExact) {
-        foundMatch = true;
-        break;
-      }
-    }
-
-    if (!foundMatch) {
-      console.warn(`[Data Integrity Warning] ${weapon.path}: Weapon family/combo '${weapon.name}' referenced in tiers has no matching weapons in weapons_dps.json`);
-      warningCount++;
     }
   }
 
@@ -361,13 +340,13 @@ for (const error of validatePilotTiers(readJson('pilot_tiers.json'))) addError('
 
 validateTiers(tiers);
 validateRobotGuide(robotGuide);
-validateWeapons(weapons);
+const validWeapons = validateWeapons(weapons);
 validateSpecializations(specializations);
 validatePilots(pilots);
 validateEquipmentHistory(readJson('equipment_newness.json'), readJson('game_version.json'), tiers);
 
 // Run cross-file verification warning checks
-runCrossFileChecks();
+runCrossFileChecks(indexWeaponDps(validWeapons));
 
 if (errors.length > 0) {
   console.error('Data validation failed with critical schema errors:');

@@ -10,22 +10,9 @@ import { RatingBar } from './RatingBar';
 import { ScoreMeter } from './ScoreMeter';
 import { getTierForName, getFootnoteText, stripTagsAndAsterisks } from '../../utils/tierLookup';
 import { getItemImage, getRoleIcon, getUnitKey } from '../../utils/imageUtils';
+import { findWeaponDps, indexWeaponDps } from '../../utils/weaponDpsLookup';
 
-function getWeaponIdentity(name) {
-  const cleanName = stripTagsAndAsterisks(name.trim());
-  const condition = cleanName.match(/\s*\(([^()]*)\)$/u);
-  return {
-    nameKey: getUnitKey(condition ? cleanName.slice(0, condition.index) : cleanName),
-    condition: condition ? condition[1].trim().toLowerCase() : '',
-  };
-}
-
-// Pre-compute lookup data outside the component to avoid recreating it on every render.
-const titanWeaponClasses = new Set(['Alpha Weapons', 'Beta Weapons']);
-const precomputedWeapons = Object.entries(weaponsDpsData ?? {}).flatMap(([weaponClass, weapons]) => {
-  const category = titanWeaponClasses.has(weaponClass) ? 'Titan Weapons' : 'Robot Weapons';
-  return weapons.map(weapon => ({ ...weapon, category, ...getWeaponIdentity(weapon.name) }));
-});
+const precomputedWeapons = indexWeaponDps(weaponsDpsData);
 
 const precomputedRobots = robotGuideData?.robots ? robotGuideData.robots.map(r => {
   const cleanName = stripTagsAndAsterisks(r.name).toLowerCase();
@@ -54,14 +41,7 @@ export function DetailModal({ selectedItem, onClose }) {
 
   const dpsInfo = useMemo(() => {
     if (!selectedItem || !['Robot Weapons', 'Titan Weapons', 'Weapons'].includes(selectedItem.type)) return null;
-    const { nameKey, condition } = getWeaponIdentity(selectedItem.name);
-    if (!nameKey) return null;
-
-    const matches = precomputedWeapons.filter(weapon =>
-      weapon.nameKey === nameKey && (weapon.category === selectedItem.type || selectedItem.type === 'Weapons')
-    );
-    const exact = matches.find(weapon => weapon.condition === condition);
-    return exact ?? (condition ? null : matches[0]);
+    return findWeaponDps(precomputedWeapons, selectedItem.name, selectedItem.type);
   }, [selectedItem]);
 
   const rob = useMemo(() => {

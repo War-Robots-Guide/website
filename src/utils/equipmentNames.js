@@ -1,4 +1,4 @@
-import aliases from '../data/equipment_aliases.json';
+import aliases from '../data/equipment_aliases.json' with { type: 'json' };
 
 export function getEquipmentKey(name = '') {
   const key = name.toLowerCase().replace(/[^a-z0-9]/g, '')
