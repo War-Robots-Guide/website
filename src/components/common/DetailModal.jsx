@@ -11,12 +11,21 @@ import { ScoreMeter } from './ScoreMeter';
 import { getTierForName, getFootnoteText, stripTagsAndAsterisks } from '../../utils/tierLookup';
 import { getItemImage, getRoleIcon, getUnitKey } from '../../utils/imageUtils';
 
+function getWeaponIdentity(name) {
+  const cleanName = stripTagsAndAsterisks(name.trim());
+  const condition = cleanName.match(/\s*\(([^()]*)\)$/u);
+  return {
+    nameKey: getUnitKey(condition ? cleanName.slice(0, condition.index) : cleanName),
+    condition: condition ? condition[1].trim().toLowerCase() : '',
+  };
+}
+
 // Pre-compute lookup data outside the component to avoid recreating it on every render.
-const weaponsList = weaponsDpsData ? Object.values(weaponsDpsData).flat() : [];
-const precomputedWeapons = weaponsList.map(w => ({
-  ...w,
-  lowerName: w.name.toLowerCase()
-}));
+const titanWeaponClasses = new Set(['Alpha Weapons', 'Beta Weapons']);
+const precomputedWeapons = Object.entries(weaponsDpsData ?? {}).flatMap(([weaponClass, weapons]) => {
+  const category = titanWeaponClasses.has(weaponClass) ? 'Titan Weapons' : 'Robot Weapons';
+  return weapons.map(weapon => ({ ...weapon, category, ...getWeaponIdentity(weapon.name) }));
+});
 
 const precomputedRobots = robotGuideData?.robots ? robotGuideData.robots.map(r => {
   const cleanName = stripTagsAndAsterisks(r.name).toLowerCase();
@@ -44,20 +53,15 @@ export function DetailModal({ selectedItem, onClose }) {
   }, [selectedItem]);
 
   const dpsInfo = useMemo(() => {
-    if (!selectedItem || !selectedItem.type.toLowerCase().includes('weapons')) return null;
-    const parts = selectedItem.name.split(',').map(p => stripTagsAndAsterisks(p).toLowerCase());
-    
-    for (const part of parts) {
-      if (!part) continue;
-      
-      const match = precomputedWeapons.find(w => {
-        const wClean = w.lowerName.replace(/\s*\(.*\)/g, '').trim();
-        return wClean === part || wClean.includes(part) || part.includes(wClean);
-      });
-      
-      if (match) return match;
-    }
-    return null;
+    if (!selectedItem || !['Robot Weapons', 'Titan Weapons', 'Weapons'].includes(selectedItem.type)) return null;
+    const { nameKey, condition } = getWeaponIdentity(selectedItem.name);
+    if (!nameKey) return null;
+
+    const matches = precomputedWeapons.filter(weapon =>
+      weapon.nameKey === nameKey && (weapon.category === selectedItem.type || selectedItem.type === 'Weapons')
+    );
+    const exact = matches.find(weapon => weapon.condition === condition);
+    return exact ?? (condition ? null : matches[0]);
   }, [selectedItem]);
 
   const rob = useMemo(() => {
@@ -199,40 +203,34 @@ export function DetailModal({ selectedItem, onClose }) {
             )}
           </div>
 
-          {/* Extra context if available */}
-          {/* For weapons */}
-          {selectedItem.type.toLowerCase().includes('weapons') && (
+          {dpsInfo && (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', borderTop: '1px solid var(--border-light)', paddingTop: '16px' }}>
-              {dpsInfo ? (
-                <>
-                  <div style={{ gridColumn: 'span 2', marginBottom: '4px' }}>
-                    <span style={{ fontSize: '10px', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase' }}>Stats shown for</span>
-                    <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--cyan)' }}>{dpsInfo.name}</span>
-                  </div>
-                  <div>
-                    <span className="detail-field-caption">BURST DPS</span>
-                    <span className="detail-stat-value">
-                      {parseFloat(dpsInfo.burst_dps) ? Math.round(parseFloat(dpsInfo.burst_dps)).toLocaleString() : dpsInfo.burst_dps}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="detail-field-caption">CYCLE DPS</span>
-                    <span className="detail-stat-value">
-                      {parseFloat(dpsInfo.cycle_dps) ? Math.round(parseFloat(dpsInfo.cycle_dps)).toLocaleString() : dpsInfo.cycle_dps}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="detail-field-caption">RANGE</span>
-                    <span style={{ fontSize: '14px', fontWeight: 600 }}>{dpsInfo.range}</span>
-                  </div>
-                  {dpsInfo.notes && (
-                    <div style={{ gridColumn: 'span 2', marginTop: '8px' }}>
-                      <span className="detail-field-caption">DPS CALC NOTES</span>
-                      <p className="guide-note-text">{dpsInfo.notes}</p>
-                    </div>
-                  )}
-                </>
-              ) : null}
+              <div style={{ gridColumn: 'span 2', marginBottom: '4px' }}>
+                <span style={{ fontSize: '10px', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase' }}>Stats shown for</span>
+                <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--cyan)' }}>{dpsInfo.name}</span>
+              </div>
+              <div>
+                <span className="detail-field-caption">BURST DPS</span>
+                <span className="detail-stat-value">
+                  {parseFloat(dpsInfo.burst_dps) ? Math.round(parseFloat(dpsInfo.burst_dps)).toLocaleString() : dpsInfo.burst_dps}
+                </span>
+              </div>
+              <div>
+                <span className="detail-field-caption">CYCLE DPS</span>
+                <span className="detail-stat-value">
+                  {parseFloat(dpsInfo.cycle_dps) ? Math.round(parseFloat(dpsInfo.cycle_dps)).toLocaleString() : dpsInfo.cycle_dps}
+                </span>
+              </div>
+              <div>
+                <span className="detail-field-caption">RANGE</span>
+                <span style={{ fontSize: '14px', fontWeight: 600 }}>{dpsInfo.range}</span>
+              </div>
+              {dpsInfo.notes && (
+                <div style={{ gridColumn: 'span 2', marginTop: '8px' }}>
+                  <span className="detail-field-caption">DPS CALC NOTES</span>
+                  <p className="guide-note-text">{dpsInfo.notes}</p>
+                </div>
+              )}
             </div>
           )}
 

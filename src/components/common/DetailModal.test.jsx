@@ -2,20 +2,30 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DetailModal } from './DetailModal';
 
-// Mock the imported JSON data to ensure predictable, isolated tests
-vi.mock('../../data/weapons_dps.json', () => ({
-  default: {
-    'Alpha Weapons': [
-      {
-        name: 'Cryo',
-        burst_dps: '1000',
-        cycle_dps: '500',
-        range: '300m',
-        notes: 'Test notes'
-      }
-    ]
-  }
-}));
+vi.mock('../../data/weapons_dps.json', () => {
+  const weapon = (name, burstDps) => ({
+    name,
+    burst_dps: burstDps,
+    cycle_dps: 500,
+    range: '300m',
+    unload: '2s',
+    reload: '5s',
+    notes: 'Test notes'
+  });
+  return {
+    default: {
+      'Alpha Weapons': [weapon('UE Grom (25m)', 5000), weapon('Vendicatoire', 6000)],
+      'Medium Weapons': [
+        weapon('UE Pulsar', 2000),
+        weapon('Pulsar', 1500),
+        weapon('Cryo (Frozen)', 1200),
+        weapon('Cryo', 1000),
+        weapon('Cryo (No Freeze)', 800),
+        weapon('IaraghiM', 7000)
+      ]
+    }
+  };
+});
 
 vi.mock('../../data/robot_guide.json', () => ({
   default: {
@@ -66,7 +76,7 @@ describe('DetailModal Component', () => {
 
   it('renders a Weapon type with correct information', () => {
     const selectedItem = {
-      type: 'Weapons',
+      type: 'Robot Weapons',
       name: 'Cryo',
       data: {
         description: 'Freezes enemies.'
@@ -76,7 +86,7 @@ describe('DetailModal Component', () => {
     render(<DetailModal selectedItem={selectedItem} onClose={mockOnClose} />);
 
     expect(screen.getAllByText('Cryo').length).toBeGreaterThan(0);
-    expect(screen.getByText('Weapons')).toBeInTheDocument();
+    expect(screen.getByText('Robot Weapons')).toBeInTheDocument();
     expect(screen.getByText('Freezes enemies.')).toBeInTheDocument();
 
     // DPS info
@@ -84,6 +94,32 @@ describe('DetailModal Component', () => {
     expect(screen.getByText('500')).toBeInTheDocument(); // CYCLE DPS
     expect(screen.getByText('300m')).toBeInTheDocument(); // RANGE
     expect(screen.getByText('Test notes')).toBeInTheDocument(); // NOTES
+  });
+
+  it.each([
+    ['Robot Weapons', 'Pulsar', '1,500'],
+    ['Robot Weapons', 'Ultimate Pulsar', '2,000'],
+    ['Robot Weapons', 'Cryo (No Freeze)', '800'],
+    ['Robot Weapons', '👁️Iaraghi M', '7,000'],
+    ['Titan Weapons', 'UE Grom', '5,000'],
+    ['Titan Weapons', '‼️Vendicatore*', '6,000']
+  ])('shows the matching DPS for %s card %s', (type, name, burstDps) => {
+    render(<DetailModal selectedItem={{ type, name, data: {} }} onClose={mockOnClose} />);
+
+    expect(screen.getByText('BURST DPS').nextElementSibling).toHaveTextContent(burstDps);
+  });
+
+  it.each([
+    ['Titan Weapons', 'Grom'],
+    ['Robot Weapons', 'UE Cryo'],
+    ['Robot Weapons', 'Iaraghi'],
+    ['Robot Weapons', 'Cryo (Charged)'],
+    ['Titan Weapons', 'Pulsar']
+  ])('omits DPS for %s card %s without a matching record', (type, name) => {
+    render(<DetailModal selectedItem={{ type, name, data: { description: 'Tier rationale.' } }} onClose={mockOnClose} />);
+
+    expect(screen.getByText('Tier rationale.')).toBeInTheDocument();
+    expect(screen.queryByText('BURST DPS')).not.toBeInTheDocument();
   });
 
   it('renders a Robot type with correct information', () => {
