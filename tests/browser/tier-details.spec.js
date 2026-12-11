@@ -27,7 +27,8 @@ const fallbackPng = (() => {
 async function serveFallbackArtworkWhenMissing(page) {
   await page.route('**/images/items/**', async (route) => {
     const response = await route.fetch();
-    if (response.status() === 404) {
+    const contentType = response.headers()['content-type'] || '';
+    if (!response.ok() || !contentType.startsWith('image/')) {
       await route.fulfill({
         status: 200,
         contentType: 'image/png',
