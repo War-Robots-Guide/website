@@ -83,6 +83,7 @@ for (const category of categories) {
     const body = dialog.locator('.showcase-body');
     await expect(media).toBeVisible();
     await expect(mediaImg).toBeVisible();
+    await dialog.locator('.showcase-modal').evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
 
     const mediaBox = await media.boundingBox();
     const headerBox = await header.boundingBox();
