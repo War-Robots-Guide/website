@@ -8,6 +8,7 @@ import {
   getPilotImage,
   getDroneImage,
   getWeaponImage,
+  toThumbnailUrl,
 } from '../../utils/imageUtils';
 
 function parseWeaponFamilies(text) {
@@ -23,7 +24,7 @@ function WeaponFamilies({ families, label }) {
     {families.map((family, index) => <div className="weapon-family-row" role="listitem" key={index}>
       {family.map((weapon, memberIndex) => <span className="weapon-family-member" key={`${weapon}-${memberIndex}`}>
         {memberIndex > 0 && <span aria-hidden="true">+</span>}
-        <img src={getWeaponImage(weapon) || '/icons/weapon_gold.png'} alt="" className="icon-26" />
+        <img src={toThumbnailUrl(getWeaponImage(weapon)) || '/icons/weapon_gold.png'} alt="" className="icon-26" />
         <span>{weapon}</span>
       </span>)}
     </div>)}
@@ -37,7 +38,7 @@ function EquipmentOptions({ options, kind }) {
       const image = getImage(name);
       return <div className="build-option" role="listitem" key={index}>
         {name && <div className="build-equipment-image">
-          <img src={image || `/icons/${kind}_gold.png`} alt={name} className="equipment-image-fit" />
+          <img src={toThumbnailUrl(image) || `/icons/${kind}_gold.png`} alt={name} className="equipment-image-fit" />
         </div>}
         <div className="shrinkable"><strong>{name}</strong>{note && <p className="equipment-note">{note}</p>}</div>
       </div>;

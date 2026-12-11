@@ -18,6 +18,15 @@ tiers_path = os.path.join(workspace_dir, "src", "data", "tiers.json")
 def clean_key(s):
     return re.sub(r'[^a-z0-9]', '', s.lower())
 
+MAX_ITEM_SIZE = (900, 900)
+MAX_THUMB_SIZE = (240, 240)
+
+
+def is_hq_folder(name):
+    lower = name.lower()
+    return "higher quality" in lower or "high quality" in lower
+
+
 def copy_image(source, destination, crop=False):
     if crop:
         try:
@@ -37,16 +46,45 @@ def copy_image(source, destination, crop=False):
     shutil.copy2(source, destination)
 
 
+def export_item_webp(source, item_dest, thumb_dest):
+    """Crop, downscale, and save item artwork as WebP alongside a 240px thumbnail."""
+    try:
+        from PIL import Image
+        with Image.open(source) as raw:
+            image = raw.convert("RGBA") if raw.mode in ("P", "LA") or "transparency" in raw.info else raw.copy()
+            bbox = image.getbbox()
+            if bbox:
+                width, height = image.size
+                left, top, right, bottom = bbox
+                image = image.crop((max(0, left - 4), max(0, top - 4),
+                                    min(width, right + 4), min(height, bottom + 4)))
+
+            hi = image.copy()
+            hi.thumbnail(MAX_ITEM_SIZE, Image.Resampling.LANCZOS)
+            hi_dest = Path(item_dest).with_suffix(".webp")
+            hi.save(hi_dest, format="WEBP", quality=85, method=4)
+
+            thumb = image.copy()
+            thumb.thumbnail(MAX_THUMB_SIZE, Image.Resampling.LANCZOS)
+            th_dest = Path(thumb_dest).with_suffix(".webp")
+            thumb.save(th_dest, format="WEBP", quality=80, method=4)
+            return hi_dest.name
+    except (OSError, ValueError):
+        copy_image(source, item_dest, crop=False)
+        return Path(item_dest).name
+
+
 def rebuild_image_directories(source_dir, output_dir):
-    """Prepare the complete output before replacing the two managed directories."""
+    """Prepare the complete output before replacing the managed directories."""
     source = Path(source_dir)
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
     hq_lookup = {}
     count = 0
+    managed_dirs = ("items", "thumbs", "icons")
     with tempfile.TemporaryDirectory(prefix=".image-build-", dir=output) as temporary:
         stage = Path(temporary)
-        for name in ("items", "icons"):
+        for name in managed_dirs:
             (stage / name).mkdir()
             destination = output / name
             if destination.is_symlink() or (destination.exists() and not destination.is_dir()):
@@ -58,32 +96,39 @@ def rebuild_image_directories(source_dir, output_dir):
             if not path.is_file() or path.suffix.lower() not in (".png", ".webp", ".jpg", ".jpeg"):
                 continue
             parts = path.relative_to(source).parts[:-1]
-            if any("higher quality" in part.lower() or part.lower() == "pilot skill icons" for part in parts):
+            if any(is_hq_folder(part) or part.lower() == "pilot skill icons" for part in parts):
                 continue
             is_icon = any(part.lower() == "icons" for part in parts)
-            target = "icons" if is_icon else "items"
-            copy_image(path, stage / target / path.name, crop=not is_icon)
+            if is_icon:
+                copy_image(path, stage / "icons" / path.name, crop=False)
+            else:
+                export_item_webp(path, stage / "items" / path.name, stage / "thumbs" / path.name)
             count += 1
 
         # Higher quality renders override the standard image of the same name.
         hq_folders = sorted(path for path in source.iterdir()
-                            if path.is_dir() and "higher quality" in path.name.lower())
-        if hq_folders:
-            for path in sorted(hq_folders[0].rglob("*")):
+                            if path.is_dir() and is_hq_folder(path.name))
+        for hq_folder in hq_folders:
+            for path in sorted(hq_folder.rglob("*")):
                 if not path.is_file() or path.suffix.lower() not in (".png", ".webp", ".jpg", ".jpeg"):
                     continue
-                copy_image(path, stage / "items" / path.name, crop=True)
+                # Remove any stale non-webp file of the same stem from standard pass
+                for old_match in (stage / "items").glob(f"{path.stem}.*"):
+                    if old_match.name != path.name:
+                        old_match.unlink(missing_ok=True)
+                out_name = export_item_webp(path, stage / "items" / path.name, stage / "thumbs" / path.name)
                 count += 1
                 stem = path.stem.lower()
-                hq_lookup[path.name.lower()] = path.name
-                hq_lookup[stem] = path.name
-                hq_lookup[clean_key(stem)] = path.name
+                hq_lookup[out_name.lower()] = out_name
+                hq_lookup[path.name.lower()] = out_name
+                hq_lookup[stem] = out_name
+                hq_lookup[clean_key(stem)] = out_name
 
-        # Roll back directory replacements if either one fails.
+        # Roll back directory replacements if any one fails.
         replaced = []
         backed_up = []
         try:
-            for name in ("items", "icons"):
+            for name in managed_dirs:
                 destination = output / name
                 if destination.exists():
                     os.replace(destination, stage / (name + ".old"))
@@ -121,6 +166,7 @@ def sync_images():
     icon_files = sorted(os.listdir(icons_dest)) if os.path.exists(icons_dest) else []
     
     file_lookup = {f.lower(): f for f in item_files}
+    stem_lookup = {os.path.splitext(f)[0].lower(): f for f in item_files}
 
     manifest = {
         "items": {},
@@ -207,8 +253,12 @@ def sync_images():
         # 2. Fall back to standard ALL ITEMS renders
         if not matched_file:
             for c in candidates:
+                stem_c = os.path.splitext(c)[0]
                 if c in file_lookup:
                     matched_file = file_lookup[c]
+                    break
+                if stem_c in stem_lookup:
+                    matched_file = stem_lookup[stem_c]
                     break
 
         if matched_file:
@@ -269,28 +319,28 @@ def sync_images():
                 manifest["weapons"][f"{base_w}_{sfx.lower()}"] = fpath
                 manifest["weapons"][base_w] = fpath
 
-    # Special weapon name mappings
+    # Special weapon name mappings (resolved against synced .webp/.png files)
     special_weapons = {
-        "iaraghil": "/images/items/IaraghL.png",
-        "iaraghl": "/images/items/IaraghL.png",
-        "iaraghim": "/images/items/IaraghiM.png",
-        "iaraghih": "/images/items/IaraghiH.png",
-        "lumenl": "/images/items/LumenL.png",
-        "lumenm": "/images/items/LumenM.png",
-        "lumenh": "/images/items/LumenH.png",
-        "harmattanl": "/images/items/HarmattanL.png",
-        "harmattanm": "/images/items/HarmattanM.png",
-        "harmattanh": "/images/items/HarmattanH.png",
-        "arml": "/images/items/ArmL.png",
-        "armm": "/images/items/ArmM.png",
-        "barqa": "/images/items/BarqA.png",
-        "barqb": "/images/items/BarqB.png",
-        "farenheit": "/images/items/Fahrenheit.png",
-        "fahrenheit": "/images/items/Fahrenheit.png",
+        "iaraghil": "iaraghl",
+        "iaraghl": "iaraghl",
+        "iaraghim": "iaraghim",
+        "iaraghih": "iaraghih",
+        "lumenl": "lumenl",
+        "lumenm": "lumenm",
+        "lumenh": "lumenh",
+        "harmattanl": "harmattanl",
+        "harmattanm": "harmattanm",
+        "harmattanh": "harmattanh",
+        "arml": "arml",
+        "armm": "armm",
+        "barqa": "barqa",
+        "barqb": "barqb",
+        "farenheit": "fahrenheit",
+        "fahrenheit": "fahrenheit",
     }
-    for k, p in special_weapons.items():
-        if os.path.exists(os.path.join(workspace_dir, "public", p.lstrip('/'))):
-            manifest["weapons"][k] = p
+    for k, target_stem in special_weapons.items():
+        if target_stem in stem_lookup:
+            manifest["weapons"][k] = f"/images/items/{stem_lookup[target_stem]}"
 
     # Special module aliases
     module_aliases = {

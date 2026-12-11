@@ -419,6 +419,35 @@ class GeneratedImageTests(unittest.TestCase):
                 images.rebuild_image_directories(self.source, self.output)
         self.assertEqual(snapshot(self.output), before)
 
+    def test_valid_png_generates_downscaled_webp_and_thumbnail_and_prefers_high_quality_renders(self):
+        from PIL import Image
+        hq_dir = self.source / "High Quality Renders"
+        hq_dir.mkdir(parents=True, exist_ok=True)
+
+        std_img = Image.new("RGBA", (1200, 1200), (0, 0, 0, 0))
+        std_img.paste((200, 50, 50, 255), (100, 100, 1100, 1100))
+        std_img.save(self.source / "ALL ITEMS/Bagliore.png")
+
+        hq_img = Image.new("RGBA", (2048, 2048), (0, 0, 0, 0))
+        hq_img.paste((50, 150, 220, 255), (200, 200, 1800, 1800))
+        hq_img.save(hq_dir / "Bagliore.png")
+
+        images.rebuild_image_directories(self.source, self.output)
+
+        item_webp = self.output / "items/Bagliore.webp"
+        thumb_webp = self.output / "thumbs/Bagliore.webp"
+        self.assertTrue(item_webp.exists())
+        self.assertTrue(thumb_webp.exists())
+        self.assertFalse((self.output / "items/Bagliore.png").exists())
+
+        with Image.open(item_webp) as im:
+            self.assertLessEqual(max(im.size), 900)
+            r, g, b = im.getpixel((im.width // 2, im.height // 2))[:3]
+            self.assertLess(r, 80)
+            self.assertGreater(b, 200)
+        with Image.open(thumb_webp) as th:
+            self.assertLessEqual(max(th.size), 240)
+
 
 if __name__ == "__main__":
     unittest.main()

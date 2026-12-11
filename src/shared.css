@@ -829,7 +829,8 @@
 .rating-tier-grid { display: flex; flex-wrap: wrap; gap: 12px; padding: 14px; }
 .rating-unit { width: 105px; padding: 0; color: white; background: none; border: 0; cursor: pointer; font: inherit; font-size: 12px; }
 .rating-unit-portrait { width: 105px; height: 105px; position: relative; border-radius: 8px; overflow: hidden; margin-bottom: 6px; background: color-mix(in srgb, var(--band-color) 25%, #0d1421); border-bottom: 4px solid var(--band-color); }
-.rating-unit-portrait > img { width: 100%; height: 100%; object-fit: contain; padding: 6px; }
+.rating-unit-portrait > img { width: 100%; height: 100%; padding: 4px; box-sizing: border-box; object-fit: contain; object-position: center center; transform-origin: center center; -webkit-mask-image: linear-gradient(to bottom, #000 84%, transparent 100%); mask-image: linear-gradient(to bottom, #000 84%, transparent 100%); transition: transform 0.2s ease; }
+.rating-unit:hover .rating-unit-portrait > img { transform: scale(1.06); }
 .rating-role, .rating-number { position: absolute; top: 0; padding: 3px 5px; background: #11141a; font-weight: 800; }
 .rating-role { left: 0; border-bottom-right-radius: 6px; max-width: 72px; font-size: 10px; }
 .rating-role img { width: 16px; height: 16px; object-fit: contain; }

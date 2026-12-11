@@ -74,6 +74,7 @@ import {
   getModuleImage,
   getRoleIcon,
   isNewTierItem,
+  toThumbnailUrl,
 } from './imageUtils';
 
 describe('imageUtils', () => {
@@ -192,4 +193,12 @@ it('clears old badges when the latest update introduces no equipment', async () 
     vi.doUnmock('../data/equipment_updates.json');
     vi.resetModules();
   }
+});
+
+it('maps .webp item paths to thumbnails while preserving non-webp or non-item paths', () => {
+  expect(toThumbnailUrl('/images/items/Phantom.webp')).toBe('/images/thumbs/Phantom.webp');
+  expect(toThumbnailUrl('/images/items/Drone Aopo.webp')).toBe('/images/thumbs/Drone Aopo.webp');
+  expect(toThumbnailUrl('/images/items/Bagliore.png')).toBe('/images/items/Bagliore.png');
+  expect(toThumbnailUrl('/icons/weapon_gold.png')).toBe('/icons/weapon_gold.png');
+  expect(toThumbnailUrl(null)).toBeNull();
 });

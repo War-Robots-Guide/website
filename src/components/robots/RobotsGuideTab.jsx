@@ -5,7 +5,7 @@ import { PageHero } from '../common/PageHero';
 import { SearchInput } from '../common/SearchInput';
 import { SlidingTabPills } from '../common/SlidingTabPills';
 import guide from '../../data/robot_guide.json';
-import { getRobotImage, getRoleIcon } from '../../utils/imageUtils';
+import { getRobotImage, getRoleIcon, toThumbnailUrl } from '../../utils/imageUtils';
 import { getRatingTierIndex } from '../../utils/ratingColors';
 
 const bands = [
@@ -65,7 +65,7 @@ export function RobotsGuideTab({ onItemClick }) {
             const image = getRobotImage(unit.name);
             return <button className="rating-unit" key={unit.name} onClick={() => onItemClick?.(unit.name, category === 'robots' ? 'Robots' : 'Titans', { description: unit.comments })} aria-label={`View details for ${unit.name}`}>
               <div className="rating-unit-portrait">
-                <img src={image || '/icons/robot_gold.png'} alt={unit.name} loading="lazy" />
+                <img src={toThumbnailUrl(image) || '/icons/robot_gold.png'} alt={unit.name} loading="lazy" />
                 {mainRole && <span className="rating-role" title={`Main role: ${mainRole}`}>{roleIcon ? <img src={roleIcon} alt={mainRole} /> : mainRole}</span>}
                 <span className="rating-number" aria-label={`Value rating ${unit.value_rating}`}>{unit.value_rating}</span>
               </div>

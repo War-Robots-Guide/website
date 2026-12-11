@@ -9,8 +9,8 @@ describe('Specialization modules', () => {
   it('resolves shorthand module names in Titan sections to Titan artwork', () => {
     const modules = extractModules('Nuclear Amplifier, Overdrive', true);
     expect(modules).toEqual(['Titan Nuclear Amplifier', 'Titan Overdrive Unit']);
-    expect(getModuleImage(modules[0])).toContain('Titan Nuclear Amplifier.png');
-    expect(getModuleImage(modules[1])).toContain('Titan Overdrive Unit.png');
+    expect(getModuleImage(modules[0])).toContain('Titan Nuclear Amplifier.webp');
+    expect(getModuleImage(modules[1])).toContain('Titan Overdrive Unit.webp');
     expect(extractModules('Repair Amplifier', false)).toEqual(['Repair Amplifier']);
   });
 });

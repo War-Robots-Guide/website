@@ -180,7 +180,7 @@ describe('WeaponsDpsTab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'View DPS details for Veyron' }));
     const dialog = screen.getByRole('dialog');
     expect(dialog.querySelector('.showcase-modal')).toHaveClass('showcase-modal--split');
-    expect(dialog.querySelector('.showcase-media img')).toHaveAttribute('src', '/images/items/Veyron.png');
+    expect(dialog.querySelector('.showcase-media img')).toHaveAttribute('src', '/images/items/Veyron.webp');
     fireEvent.click(screen.getByRole('button', { name: 'Close modal' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Light', exact: true }));

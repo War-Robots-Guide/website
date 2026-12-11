@@ -6,7 +6,7 @@ import { RatingBar } from '../common/RatingBar';
 import { SearchInput } from '../common/SearchInput';
 import { ModalOverlay } from '../common/ModalOverlay';
 import { getTierForName } from '../../utils/tierLookup';
-import { getRobotImage, getRoleIcon } from '../../utils/imageUtils';
+import { getRobotImage, getRoleIcon, toThumbnailUrl } from '../../utils/imageUtils';
 
 const precomputedTitans = (robotGuideData?.titans || []).map(t => ({
   ...t,
@@ -85,7 +85,7 @@ export function HangarSelectorModal({ activeSlot, selectorSearchQuery, setSelect
                   {(() => {
                     const tier = getTierForName(titan.name, 'Titans') || 'Z';
                     const tierLower = tier.toLowerCase();
-                    const itemImg = getRobotImage(titan.name);
+                    const itemImg = toThumbnailUrl(getRobotImage(titan.name));
                     return (
                       <div className="row-center-10">
                         {itemImg ? (
@@ -136,7 +136,7 @@ export function HangarSelectorModal({ activeSlot, selectorSearchQuery, setSelect
                   {(() => {
                     const tier = getTierForName(robot.name, 'Robots') || 'Z';
                     const tierLower = tier.toLowerCase();
-                    const itemImg = getRobotImage(robot.name);
+                    const itemImg = toThumbnailUrl(getRobotImage(robot.name));
                     return (
                       <div className="row-between">
                         <div className="row-center-10">

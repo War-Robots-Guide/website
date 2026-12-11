@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
-import { getWeaponImage } from '../../utils/imageUtils';
+import { getWeaponImage, toThumbnailUrl } from '../../utils/imageUtils';
 import { getIndexWeaponNames } from '../../utils/ueWeaponIndex';
 
 export function UEWeaponIndex({ index }) {
@@ -11,7 +11,7 @@ export function UEWeaponIndex({ index }) {
   const [failedImages, setFailedImages] = useState([]);
   const categories = useMemo(() => Object.entries(index).map(([category, weapons]) => ({
     category, weapons,
-    previews: getIndexWeaponNames(category, index).map(name => ({ name, image: getWeaponImage(name) }))
+    previews: getIndexWeaponNames(category, index).map(name => ({ name, image: toThumbnailUrl(getWeaponImage(name)) }))
       .filter(preview => preview.image),
   })), [index]);
   const available = categories.map(category => ({

@@ -10,7 +10,7 @@ import robotGuideData from '../../data/robot_guide.json';
 import { getEquipmentAppearance } from '../../utils/equipmentTiers';
 import { SearchInput } from '../common/SearchInput';
 import { SlidingTabPills } from '../common/SlidingTabPills';
-import { getItemImage, extractTierTags, isNewTierItem, getRoleIcon, getUnitKey, latestEquipmentUpdate } from '../../utils/imageUtils';
+import { getItemImage, extractTierTags, isNewTierItem, getRoleIcon, getUnitKey, latestEquipmentUpdate, toThumbnailUrl } from '../../utils/imageUtils';
 import { splitWeaponFamily } from '../../utils/weaponDpsLookup';
 
 // Pre-compute lowercased names and descriptions once outside the component
@@ -247,17 +247,9 @@ export function TierListTab({ onItemClick, isEasterEggActive = false }) {
                         {/* Item Artwork Image or Fallback */}
                         {imageUrl ? (
                           <img
-                            src={imageUrl}
+                            src={toThumbnailUrl(imageUrl)}
                             alt={cleanName}
                             loading="lazy"
-                            style={{
-                              width: '100%',
-                              height: '100%',
-                              objectFit: 'contain',
-                              padding: '6px',
-                              boxSizing: 'border-box',
-                              transition: 'transform 0.2s ease',
-                            }}
                             className="prydwen-portrait-img"
                             onError={(e) => {
                               e.currentTarget.style.display = 'none';

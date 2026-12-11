@@ -224,6 +224,14 @@ export const latestEquipmentUpdate = equipmentUpdates.filter(update => update.ve
   !latest || update.version.localeCompare(latest.version, 'en', { numeric: true }) > 0 ? update : latest
 ), null);
 
+export function toThumbnailUrl(imageUrl) {
+  if (!imageUrl || typeof imageUrl !== 'string') return imageUrl ?? null;
+  if (imageUrl.startsWith('/images/items/') && /\.webp$/i.test(imageUrl)) {
+    return imageUrl.replace('/images/items/', '/images/thumbs/');
+  }
+  return imageUrl;
+}
+
 export function isNewTierItem(name, category) {
   if (!name) return false;
   const byCategory = latestEquipmentUpdate?.items || {};
