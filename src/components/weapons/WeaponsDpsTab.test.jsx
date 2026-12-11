@@ -47,7 +47,17 @@ vi.mock('../../data/weapons_dps.json', () => ({
       { name: 'Light Weakling', burst_dps: 20, cycle_dps: 0 },
       { name: 'Light Unknown', burst_dps: 'N/A', cycle_dps: '-' },
     ],
-    'Alpha Weapons': [],
+    'Alpha Weapons': [
+      {
+        name: 'Veyron',
+        burst_dps: 90000.0,
+        cycle_dps: 45000.0,
+        range: '500m',
+        unload: '10s',
+        reload: '5s',
+        notes: 'Sonic machine gun'
+      }
+    ],
     'Beta Weapons': []
   }
 }));
@@ -162,5 +172,21 @@ describe('WeaponsDpsTab', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'View DPS details for Light Unknown' }));
     expect(within(screen.getByRole('dialog')).queryByText(/of class max/i)).not.toBeInTheDocument();
+  });
+
+  it('renders weapon details in ShowcaseModal split layout when artwork exists and single-column when missing', () => {
+    render(<WeaponsDpsTab />);
+    fireEvent.click(screen.getByRole('button', { name: 'Alpha', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'View DPS details for Veyron' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.querySelector('.showcase-modal')).toHaveClass('showcase-modal--split');
+    expect(dialog.querySelector('.showcase-media img')).toHaveAttribute('src', '/images/items/Veyron.png');
+    fireEvent.click(screen.getByRole('button', { name: 'Close modal' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Light', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'View DPS details for Light Unknown' }));
+    const unknownDialog = screen.getByRole('dialog');
+    expect(unknownDialog.querySelector('.showcase-modal')).toHaveClass('showcase-modal--single');
+    expect(unknownDialog.querySelector('.showcase-media')).not.toBeInTheDocument();
   });
 });

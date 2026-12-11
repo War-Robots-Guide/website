@@ -49,3 +49,25 @@ it('keeps a family together when the source wraps a line after a plus sign', () 
   expect(rows[0]).toHaveTextContent('HarmattanM');
   expect(rows[0]).toHaveTextContent('HarmattanH');
 });
+
+it('renders in wide ShowcaseModal without faded background and collapses cleanly if artwork is missing', () => {
+  const { rerender } = render(
+    <BuildDetailModal
+      build={{ robot: 'Nuo', parsed_build_name: 'Assault', specialization: 'Brawler' }}
+      onClose={() => {}}
+    />
+  );
+  const dialog = screen.getByRole('dialog');
+  expect(dialog.querySelector('.modal-faded-bg')).not.toBeInTheDocument();
+  expect(dialog.querySelector('.showcase-modal')).toHaveClass('showcase-modal--wide', 'showcase-modal--split');
+  expect(dialog.querySelector('.showcase-media img')).toBeInTheDocument();
+
+  rerender(
+    <BuildDetailModal
+      build={{ robot: 'Nonexistent Test Bot', parsed_build_name: 'Assault', specialization: 'Brawler' }}
+      onClose={() => {}}
+    />
+  );
+  expect(dialog.querySelector('.showcase-modal')).toHaveClass('showcase-modal--wide', 'showcase-modal--single');
+  expect(dialog.querySelector('.showcase-media')).not.toBeInTheDocument();
+});

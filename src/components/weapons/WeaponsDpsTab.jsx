@@ -1,11 +1,10 @@
 import { WeaponComparison } from './WeaponComparison';
 import { PageHero } from '../common/PageHero';
 import { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
-import { X } from 'lucide-react';
 import weaponsDpsData from '../../data/weapons_dps.json';
 import { SearchInput } from '../common/SearchInput';
 import { SlidingTabPills } from '../common/SlidingTabPills';
-import { ModalOverlay } from '../common/ModalOverlay';
+import { ShowcaseModal } from '../common/ShowcaseModal';
 import { getWeaponImage } from '../../utils/imageUtils';
 
 // Pre-compute object mapping and lowercased fields
@@ -43,200 +42,120 @@ function WeaponModal({ weapon, weaponClass, maxStats, onClose }) {
   const weaponImg = getWeaponImage(weapon.name, weaponClass);
   const burstPercent = getDpsPercentage(weapon.burst_dps, maxStats.maxBurst);
   const cyclePercent = getDpsPercentage(weapon.cycle_dps, maxStats.maxCycle);
+  const isTitanClass = weaponClass === 'Alpha Weapons' || weaponClass === 'Beta Weapons';
+
+  const header = (
+    <>
+      <span className={`modal-category-pill ${isTitanClass ? 'is-titan' : ''}`}>
+        {weaponClass.replace(' Weapons', '')} Class
+      </span>
+      <div className="modal-title-row">
+        <h3 id="weapon-modal-title" className="modal-title">
+          {weapon.name}
+        </h3>
+      </div>
+    </>
+  );
 
   return (
-    <ModalOverlay titleId="weapon-modal-title" onClose={onClose}>
-      <div
-        className="modal-content text-left"
-        style={{
-          maxWidth: '560px',
-          position: 'relative',
-          background: 'var(--bg-surface)'
-        }}
-      >
-        <div className="modal-header modal-layer-header" >
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-              <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 800,
-                  textTransform: 'uppercase',
-                  padding: '2px 8px',
-                  borderRadius: '4px',
-                  background: 'rgba(6, 182, 212, 0.1)',
-                  color: 'var(--cyan)',
-                  border: '1px solid rgba(6, 182, 212, 0.25)',
-                }}
-              >
-                {weaponClass.replace(' Weapons', '')} Class
-              </span>
-            </div>
-            <h3 id="weapon-modal-title" style={{ fontSize: '22px', fontWeight: 800, color: '#fff', margin: 0 }}>
-              {weapon.name}
-            </h3>
-          </div>
-          <button className="modal-close-btn" onClick={onClose} aria-label="Close modal">
-            <X size={20} />
-          </button>
+    <ShowcaseModal
+      titleId="weapon-modal-title"
+      onClose={onClose}
+      image={weaponImg}
+      imageAlt={weapon.name}
+      header={header}
+    >
+      {/* Operational Specifications: Range, Unload Time, Reload Time */}
+      <div className="modal-stat-grid" style={{ textAlign: 'center' }}>
+        <div className="modal-meta-card" style={{ alignItems: 'center' }}>
+          <span className="weapon-stat-label">Range</span>
+          <span className="weapon-stat-value">{weapon.range || '—'}</span>
         </div>
-
-        <div className="modal-body modal-layer-body" >
-          
-          {/* Centered Large Weapon Image */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '16px',
-              borderRadius: '12px',
-              background: 'rgba(10, 14, 23, 0.6)',
-              border: '1px solid var(--border-light)',
-            }}
-          >
-            {weaponImg ? (
-              <img
-                src={weaponImg}
-                alt={weapon.name}
-                style={{
-                  maxHeight: '140px',
-                  maxWidth: '100%',
-                  objectFit: 'contain',
-                  filter: 'drop-shadow(0 6px 12px rgba(0,0,0,0.5))',
-                }}
-              />
-            ) : (
-              <img src="/icons/weapon_gold.png" alt="" style={{ width: '64px', height: '64px', objectFit: 'contain' }} />
-            )}
-          </div>
-
-          {/* Operational Specifications: Range, Unload Time, Reload Time */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(3, 1fr)',
-              gap: '10px',
-              padding: '12px 14px',
-              borderRadius: '12px',
-              background: 'rgba(10, 14, 23, 0.65)',
-              border: '1px solid var(--border-light)',
-              textAlign: 'center',
-            }}
-          >
-            <div>
-              <span className="weapon-stat-label">
-                Range
-              </span>
-              <span className="weapon-stat-value">
-                {weapon.range || '—'}
-              </span>
-            </div>
-            <div>
-              <span className="weapon-stat-label">
-                Unload
-              </span>
-              <span className="weapon-stat-value">
-                {weapon.unload || '—'}
-              </span>
-            </div>
-            <div>
-              <span className="weapon-stat-label">
-                Reload
-              </span>
-              <span className="weapon-stat-value">
-                {weapon.reload || '—'}
-              </span>
-            </div>
-          </div>
-
-          {/* DPS Bars Scaled against highest in Weight Class */}
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '16px',
-              padding: '16px',
-              borderRadius: '12px',
-              background: 'rgba(10, 14, 23, 0.65)',
-              border: '1px solid var(--border-light)',
-            }}
-          >
-            {/* Burst DPS */}
-            <div>
-              <div className="weapon-meter-heading">
-                <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--cyan)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  Burst DPS
-                </span>
-                <span style={{ fontSize: '15px', fontWeight: 800, color: 'var(--cyan)' }}>
-                  {weapon.burstNum > 0 ? Math.round(weapon.burstNum).toLocaleString() : weapon.burst_dps}
-                </span>
-              </div>
-              <div className="weapon-meter-track">
-                <div
-                  style={{
-                    height: '100%',
-                    width: `${getMeterWidth(burstPercent)}%`,
-                    background: 'linear-gradient(90deg, #0891b2, var(--cyan))',
-                    borderRadius: '4px',
-                    transition: 'width 0.4s ease',
-                  }}
-                />
-              </div>
-              {burstPercent !== null && <span className="weapon-meter-caption">
-                {Math.round(burstPercent)}% of class max ({Math.round(maxStats.maxBurst).toLocaleString()})
-              </span>}
-            </div>
-
-            {/* Cycle DPS */}
-            <div>
-              <div className="weapon-meter-heading">
-                <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--purple)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  Cycle DPS
-                </span>
-                <span style={{ fontSize: '15px', fontWeight: 800, color: 'var(--purple)' }}>
-                  {weapon.cycleNum > 0 ? Math.round(weapon.cycleNum).toLocaleString() : weapon.cycle_dps}
-                </span>
-              </div>
-              <div className="weapon-meter-track">
-                <div
-                  style={{
-                    height: '100%',
-                    width: `${getMeterWidth(cyclePercent)}%`,
-                    background: 'linear-gradient(90deg, #7c3aed, var(--purple))',
-                    borderRadius: '4px',
-                    transition: 'width 0.4s ease',
-                  }}
-                />
-              </div>
-              {cyclePercent !== null && <span className="weapon-meter-caption">
-                {Math.round(cyclePercent)}% of class max ({Math.round(maxStats.maxCycle).toLocaleString()})
-              </span>}
-            </div>
-          </div>
-
-          {/* Notes / Special Features */}
-          {weapon.notes && (
-            <div
-              style={{
-                padding: '16px',
-                borderRadius: '12px',
-                background: 'rgba(10, 14, 23, 0.65)',
-                border: '1px solid var(--border-light)',
-              }}
-            >
-              <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'block', marginBottom: '6px' }}>
-                Notes & Special Features
-              </span>
-              <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0, whiteSpace: 'pre-line' }}>
-                {weapon.notes}
-              </p>
-            </div>
-          )}
-
+        <div className="modal-meta-card" style={{ alignItems: 'center' }}>
+          <span className="weapon-stat-label">Unload</span>
+          <span className="weapon-stat-value">{weapon.unload || '—'}</span>
+        </div>
+        <div className="modal-meta-card" style={{ alignItems: 'center' }}>
+          <span className="weapon-stat-label">Reload</span>
+          <span className="weapon-stat-value">{weapon.reload || '—'}</span>
         </div>
       </div>
-    </ModalOverlay>
+
+      {/* DPS Bars Scaled against highest in Weight Class */}
+      <div className="modal-surface-card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <span className={`modal-section-heading ${isTitanClass ? 'is-titan' : ''}`} style={{ marginBottom: 0 }}>
+          Damage Output
+        </span>
+
+        {/* Burst DPS */}
+        <div>
+          <div className="weapon-meter-heading">
+            <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--cyan)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              Burst DPS
+            </span>
+            <span style={{ fontSize: '15px', fontWeight: 800, color: 'var(--cyan)' }}>
+              {weapon.burstNum > 0 ? Math.round(weapon.burstNum).toLocaleString() : weapon.burst_dps}
+            </span>
+          </div>
+          <div className="weapon-meter-track">
+            <div
+              style={{
+                height: '100%',
+                width: `${getMeterWidth(burstPercent)}%`,
+                background: 'linear-gradient(90deg, #0891b2, var(--cyan))',
+                borderRadius: '4px',
+                transition: 'width 0.4s ease',
+              }}
+            />
+          </div>
+          {burstPercent !== null && (
+            <span className="weapon-meter-caption">
+              {Math.round(burstPercent)}% of class max ({Math.round(maxStats.maxBurst).toLocaleString()})
+            </span>
+          )}
+        </div>
+
+        {/* Cycle DPS */}
+        <div>
+          <div className="weapon-meter-heading">
+            <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--purple)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              Cycle DPS
+            </span>
+            <span style={{ fontSize: '15px', fontWeight: 800, color: 'var(--purple)' }}>
+              {weapon.cycleNum > 0 ? Math.round(weapon.cycleNum).toLocaleString() : weapon.cycle_dps}
+            </span>
+          </div>
+          <div className="weapon-meter-track">
+            <div
+              style={{
+                height: '100%',
+                width: `${getMeterWidth(cyclePercent)}%`,
+                background: 'linear-gradient(90deg, #7c3aed, var(--purple))',
+                borderRadius: '4px',
+                transition: 'width 0.4s ease',
+              }}
+            />
+          </div>
+          {cyclePercent !== null && (
+            <span className="weapon-meter-caption">
+              {Math.round(cyclePercent)}% of class max ({Math.round(maxStats.maxCycle).toLocaleString()})
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Notes / Special Features */}
+      {weapon.notes && (
+        <div className="modal-surface-card">
+          <span className={`modal-section-heading ${isTitanClass ? 'is-titan' : ''}`}>
+            Notes &amp; Special Features
+          </span>
+          <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0, whiteSpace: 'pre-line' }}>
+            {weapon.notes}
+          </p>
+        </div>
+      )}
+    </ShowcaseModal>
   );
 }
 

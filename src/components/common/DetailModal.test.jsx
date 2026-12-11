@@ -290,3 +290,28 @@ it.each([['Robots', 'Destrier', 'Support', 'Beacon Runner'], ['Titans', 'Arthur'
     expect(screen.getByText('Subroles').parentElement).not.toHaveTextContent(mainRole);
   }
 );
+
+it('renders split showcase layout without modal-faded-bg for items with artwork and collapses for Specializations', () => {
+  const { rerender } = render(
+    <DetailModal selectedItem={{ type: 'Robots', name: 'Destrier', routeId: 'tiers', data: { description: 'Starter.' } }} onClose={() => {}} />
+  );
+  const dialog = screen.getByRole('dialog');
+  expect(dialog.querySelector('.modal-faded-bg')).not.toBeInTheDocument();
+  expect(dialog.querySelector('.showcase-modal')).toHaveClass('showcase-modal--split');
+  expect(dialog.querySelector('.showcase-media img')).toBeInTheDocument();
+
+  rerender(
+    <DetailModal selectedItem={{ type: 'Specialization', name: 'Brawler', data: { description: 'Tanky.', isTitan: false, slots: [] } }} onClose={() => {}} />
+  );
+  expect(dialog.querySelector('.showcase-modal')).toHaveClass('showcase-modal--single');
+  expect(dialog.querySelector('.showcase-media')).not.toBeInTheDocument();
+});
+
+it('shows inline tier badge in the title row for non-robot tier list categories', () => {
+  render(
+    <DetailModal selectedItem={{ type: 'Robot Weapons', name: 'Cryo', routeId: 'tiers', data: { description: 'Freezes enemies.' } }} onClose={() => {}} />
+  );
+  const titleRow = screen.getByRole('heading', { name: 'Cryo' }).closest('.modal-title-row');
+  expect(titleRow).toBeInTheDocument();
+  expect(titleRow.querySelector('.modal-tier-badge')).toHaveTextContent(/tier/i);
+});

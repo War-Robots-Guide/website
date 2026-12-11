@@ -67,9 +67,8 @@
 }
 
 .build-detail-panel {
-  background: rgba(10, 14, 23, 0.65);
-  backdrop-filter: blur(8px);
-  border: 1px solid var(--border-light);
+  background: rgba(8, 17, 29, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
   padding: 16px;
 }
@@ -247,10 +246,13 @@
   gap: 14px;
 }
 
+.showcase-modal--wide .build-equipment-grid {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
 .build-equipment-panel {
-  background: rgba(10, 14, 23, 0.65);
-  backdrop-filter: blur(8px);
-  border: 1px solid var(--border-light);
+  background: rgba(8, 17, 29, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
   padding: 16px;
   display: flex;
@@ -321,6 +323,114 @@
 
 .modal-title {
   font-size: 22px;
+}
+
+/* Shared Showcase Modal Detail Primitives */
+.modal-category-pill {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  background: rgba(6, 182, 212, 0.12);
+  color: var(--cyan);
+  border: 1px solid rgba(6, 182, 212, 0.28);
+}
+
+.modal-category-pill.is-titan {
+  background: rgba(59, 130, 246, 0.14);
+  color: var(--purple);
+  border-color: rgba(59, 130, 246, 0.3);
+}
+
+.modal-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.modal-title-row .modal-title {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #fff;
+  margin: 0;
+}
+
+.modal-tier-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.modal-section-heading {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  padding-bottom: 8px;
+  margin: 0 0 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.modal-section-heading::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 48px;
+  height: 2px;
+  background: var(--cyan);
+  border-radius: 1px;
+}
+
+.modal-section-heading.is-titan::after {
+  background: var(--purple);
+}
+
+.modal-surface-card {
+  background: rgba(8, 17, 29, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.modal-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.modal-meta-card {
+  background: rgba(8, 17, 29, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 11px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.modal-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .detail-stat-value {

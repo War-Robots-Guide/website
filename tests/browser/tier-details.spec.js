@@ -36,7 +36,7 @@ test('tier details contain keyboard focus and return it to the opening card', as
 });
 
 for (const category of categories) {
-  test(`${category} detail text stays readable above the artwork`, async ({ page }, testInfo) => {
+  test(`${category} detail text stays readable beside the showcase artwork`, async ({ page }, testInfo) => {
     // Avoid external font availability changing rendering or delaying the test.
     await page.route('https://fonts.googleapis.com/**', route => route.abort());
     await page.goto('/tiers');
@@ -45,7 +45,25 @@ for (const category of categories) {
 
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog.locator('.modal-faded-bg')).toBeVisible();
+    await expect(dialog.locator('.modal-faded-bg')).toHaveCount(0);
+
+    const media = dialog.locator('.showcase-media');
+    const mediaImg = dialog.locator('.showcase-media-img');
+    const header = dialog.locator('.showcase-header');
+    const body = dialog.locator('.showcase-body');
+    await expect(media).toBeVisible();
+    await expect(mediaImg).toBeVisible();
+
+    const mediaBox = await media.boundingBox();
+    const headerBox = await header.boundingBox();
+    const bodyBox = await body.boundingBox();
+    if (testInfo.project.name === 'mobile') {
+      expect(headerBox.y + headerBox.height).toBeLessThanOrEqual(mediaBox.y + 2);
+      expect(mediaBox.y + mediaBox.height).toBeLessThanOrEqual(bodyBox.y + 2);
+    } else {
+      expect(mediaBox.x + mediaBox.width).toBeLessThanOrEqual(bodyBox.x + 2);
+    }
+
     const textRegions = [
       ['title', dialog.getByRole('heading')],
       ['rationale', dialog.locator('.modal-body p').first()],
@@ -54,11 +72,8 @@ for (const category of categories) {
     for (const [name, region] of textRegions) {
       await test.step(`${name} retains its visible text contrast`, async () => {
         const actual = await region.screenshot({ animations: 'disabled' });
-        // Use the same text and browser as a reference, with only the decorative
-        // layer hidden. This avoids baselines tied to changing guide content,
-        // downloaded artwork, operating-system fonts, or a specific z-index fix.
         const referenceStyle = await page.addStyleTag({
-          content: '.modal-faded-bg { visibility: hidden !important; }',
+          content: '.showcase-media { visibility: hidden !important; }',
         });
         const reference = await region.screenshot({ animations: 'disabled' });
         await referenceStyle.evaluate(element => element.remove());
@@ -70,7 +85,7 @@ for (const category of categories) {
           await testInfo.attach(`${name}-actual`, { body: actual, contentType: 'image/png' });
           await testInfo.attach(`${name}-unobscured`, { body: reference, contentType: 'image/png' });
         }
-        expect(actualPixels, `${name} is obscured by the decorative background`)
+        expect(actualPixels, `${name} is obscured by the showcase artwork`)
           .toBeGreaterThanOrEqual(referencePixels * 0.9);
       });
     }
@@ -80,24 +95,57 @@ for (const category of categories) {
   });
 }
 
-test('Robot detail background continues covering the popup when scrolled down', async ({ page }) => {
+test('Tall modals pin the showcase artwork while scrolling the detail pane on desktop', async ({ page }) => {
   await page.route('https://fonts.googleapis.com/**', route => route.abort());
   await page.setViewportSize({ width: 1280, height: 520 });
-  await page.goto('/tiers');
-  await page.getByRole('button', { name: 'Robots', exact: true }).click();
-  await page.getByRole('button', { name: /^View details for / }).first().click();
 
-  const dialog = page.getByRole('dialog');
-  const modalContent = dialog.locator('.modal-content');
-  const fadedBg = dialog.locator('.modal-faded-bg');
-  await expect(modalContent).toBeVisible();
-  await expect(fadedBg).toBeVisible();
+  for (const route of ['/builds', '/robots']) {
+    await page.goto(route);
+    await page.getByRole('button', { name: /^View details for / }).first().click();
 
-  await dialog.locator('.detail-role-list').scrollIntoViewIfNeeded();
+    const dialog = page.getByRole('dialog');
+    const modalContent = dialog.locator('.showcase-modal');
+    const media = dialog.locator('.showcase-media');
+    const body = dialog.locator('.showcase-body');
+    const close = dialog.getByRole('button', { name: 'Close modal' });
 
-  const modalBox = await modalContent.boundingBox();
-  const bgBox = await fadedBg.boundingBox();
-  expect(bgBox.y).toBeLessThanOrEqual(modalBox.y + 2);
-  expect(bgBox.y + bgBox.height).toBeGreaterThanOrEqual(modalBox.y + modalBox.height - 2);
+    await expect(modalContent).toBeVisible();
+    await expect(media).toBeVisible();
+
+    const beforeMedia = await media.boundingBox();
+    const scrolled = await body.evaluate(el => {
+      el.scrollTop = el.scrollHeight;
+      return el.scrollTop;
+    });
+    expect(scrolled).toBeGreaterThan(0);
+
+    const modalBox = await modalContent.boundingBox();
+    const afterMedia = await media.boundingBox();
+    expect(Math.abs(afterMedia.y - beforeMedia.y)).toBeLessThanOrEqual(2);
+    expect(afterMedia.y).toBeGreaterThanOrEqual(modalBox.y - 2);
+    expect(afterMedia.y + afterMedia.height).toBeLessThanOrEqual(modalBox.y + modalBox.height + 2);
+    await expect(close).toBeInViewport();
+
+    await close.click();
+    await expect(dialog).not.toBeVisible();
+  }
 });
 
+test('Weapon DPS uses split showcase and Specializations collapses to single column', async ({ page }) => {
+  await page.route('https://fonts.googleapis.com/**', route => route.abort());
+
+  await page.goto('/weapons');
+  await page.getByRole('button', { name: /^View DPS details for / }).first().click();
+  const weaponDialog = page.getByRole('dialog');
+  await expect(weaponDialog.locator('.showcase-modal')).toHaveClass(/showcase-modal--split/);
+  await expect(weaponDialog.locator('.showcase-media')).toBeVisible();
+  await weaponDialog.getByRole('button', { name: 'Close modal' }).click();
+
+  await page.goto('/specializations');
+  await page.getByRole('button', { name: 'More Details', exact: true }).click();
+  await page.getByRole('button', { name: /^View details for / }).first().click();
+  const specDialog = page.getByRole('dialog');
+  await expect(specDialog.locator('.showcase-modal')).toHaveClass(/showcase-modal--single/);
+  await expect(specDialog.locator('.showcase-media')).toHaveCount(0);
+  await specDialog.getByRole('button', { name: 'Close modal' }).click();
+});
