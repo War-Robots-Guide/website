@@ -168,7 +168,7 @@ test('Weapon DPS uses split showcase and Specializations collapses to single col
   await serveFallbackArtworkWhenMissing(page);
 
   await page.goto('/weapons');
-  await page.getByRole('button', { name: /^View DPS details for / }).first().click();
+  await page.locator('.weapon-card:has(img.weapon-card-bg-img)').first().click();
   const weaponDialog = page.getByRole('dialog');
   await expect(weaponDialog.locator('.showcase-modal')).toHaveClass(/showcase-modal--split/);
   await expect(weaponDialog.locator('.showcase-media')).toBeVisible();
