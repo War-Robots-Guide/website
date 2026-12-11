@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: deploy-pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-and-deploy:
@@ -50,7 +50,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: sample images/
-          key: ${{ runner.os }}-drive-images-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ${{ runner.os }}-drive-images-v1-${{ hashFiles('sample images/.drive-image-manifest.json') }}
           restore-keys: |
             ${{ runner.os }}-drive-images-v1-
 
@@ -134,7 +134,25 @@ jobs:
       - name: Build Production Assets
         run: npm run build
 
-      # 12. Deploy to GitHub Pages
+      # 12. Run browser regression tests against the built production assets
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium --only-shell
+
+      - name: Run browser regression tests
+        run: npx playwright test
+
+      - name: Upload browser failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: browser-test-diagnostics
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      # 13. Deploy to GitHub Pages
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4
         with:
