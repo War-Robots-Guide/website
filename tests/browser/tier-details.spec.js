@@ -142,6 +142,7 @@ test('Tall modals pin the showcase artwork while scrolling the detail pane on de
 
     await expect(modalContent).toBeVisible();
     await expect(media).toBeVisible();
+    await modalContent.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
 
     const beforeMedia = await media.boundingBox();
     const scrolled = await body.evaluate(el => {
