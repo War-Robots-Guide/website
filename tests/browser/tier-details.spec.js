@@ -11,6 +11,34 @@ function countBrightTextPixels(screenshot) {
   return count;
 }
 
+// CI test.yml runs without synced Google Drive images; serve a valid PNG when
+// /images/items/* 404s so ShowcaseModal stays in split mode for layout checks.
+const fallbackPng = (() => {
+  const png = new PNG({ width: 32, height: 32 });
+  for (let i = 0; i < png.data.length; i += 4) {
+    png.data[i] = 56;
+    png.data[i + 1] = 189;
+    png.data[i + 2] = 248;
+    png.data[i + 3] = 255;
+  }
+  return PNG.sync.write(png);
+})();
+
+async function serveFallbackArtworkWhenMissing(page) {
+  await page.route('**/images/items/**', async (route) => {
+    const response = await route.fetch();
+    if (response.status() === 404) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'image/png',
+        body: fallbackPng,
+      });
+      return;
+    }
+    await route.fulfill({ response });
+  });
+}
+
 const categories = [
   'Robots', 'Titans', 'Drones', 'Motherships', 'Mothership Turrets',
   'Robot Weapons', 'Titan Weapons',
@@ -39,6 +67,7 @@ for (const category of categories) {
   test(`${category} detail text stays readable beside the showcase artwork`, async ({ page }, testInfo) => {
     // Avoid external font availability changing rendering or delaying the test.
     await page.route('https://fonts.googleapis.com/**', route => route.abort());
+    await serveFallbackArtworkWhenMissing(page);
     await page.goto('/tiers');
     await page.getByRole('button', { name: category, exact: true }).click();
     await page.getByRole('button', { name: /^View details for / }).first().click();
@@ -97,6 +126,7 @@ for (const category of categories) {
 
 test('Tall modals pin the showcase artwork while scrolling the detail pane on desktop', async ({ page }) => {
   await page.route('https://fonts.googleapis.com/**', route => route.abort());
+  await serveFallbackArtworkWhenMissing(page);
   await page.setViewportSize({ width: 1280, height: 520 });
 
   for (const route of ['/builds', '/robots']) {
@@ -133,6 +163,7 @@ test('Tall modals pin the showcase artwork while scrolling the detail pane on de
 
 test('Weapon DPS uses split showcase and Specializations collapses to single column', async ({ page }) => {
   await page.route('https://fonts.googleapis.com/**', route => route.abort());
+  await serveFallbackArtworkWhenMissing(page);
 
   await page.goto('/weapons');
   await page.getByRole('button', { name: /^View DPS details for / }).first().click();
