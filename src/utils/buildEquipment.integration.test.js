@@ -9,8 +9,9 @@ it('resolves every concrete module in the current build guide to its own artwork
   for (const build of guide.builds) {
     const parsed = parseBuildSpecialization(build.specialization, build.is_titan);
     expect(parsed.active.every(option => ACTIVE_MODULE_NAMES.has(option.name)), build.robot).toBe(true);
-    for (const module of [...parsed.passive.flatMap(option => option.modules), ...parsed.active.map(option => option.name)]) {
-      if (!/^any$/i.test(module) && !getModuleImage(module)) missing.push(`${build.robot}: ${module}`);
+    for (const module of [...parsed.passive.flatMap(option => option.modules), ...parsed.active]) {
+      const name = typeof module === 'string' ? module : module.name;
+      if (!/^any$/i.test(name) && !getModuleImage(name)) missing.push(`${build.robot}: ${name}`);
     }
   }
   expect(missing).toEqual([]);

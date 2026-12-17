@@ -15,6 +15,18 @@ it('shows both weapon sizes and separates passive specialization from active mod
   expect(screen.queryByText('Drone Options')).not.toBeInTheDocument();
 });
 
+it('shows Fortifier artwork and keeps the Vela condition on that module', () => {
+  render(<BuildDetailModal build={{
+    robot: 'UE Ravana',
+    specialization: 'Defense (Anticontrol + Fortifier,\nonly with Vela)\nPhase Shift',
+  }} onClose={() => {}} />);
+
+  const passive = within(screen.getByRole('region', { name: 'Passive Specialization' }));
+  const fortifier = passive.getByRole('img', { name: 'Fortifier' });
+  expect(fortifier).toHaveAttribute('src', expect.stringContaining('Fortifier'));
+  expect(fortifier.closest('.module-option')).toHaveTextContent('only with Vela');
+});
+
 it('renders wrapped drone notes and pilot choices as complete options', () => {
   render(<BuildDetailModal build={{ robot: 'Nuo', pilot: 'Walter Trommel\nBasil Lapatte\nHarold Han\n(With K-lasers)', drone_options: 'Solar\nAopo\n(Use Aopo for\nGauss+Weber)', specialization: 'Damage Dealer\n(Nuke Amp + Rangefinder)\nRepair or Phase Shift' }} onClose={() => {}} />);
   const drones = screen.getByRole('list', { name: 'Drone options' });

@@ -56,7 +56,13 @@ export function parseBuildSpecialization(text = '', isTitan = false) {
     // Active-module conditions also use parentheses; they are not specializations.
     if (!/^(?:Damage Dealer|Raider|Support|Brawler|Tank|Saboteur|Attack|Defense|Engineer|Ultimate)\b/i.test(name)) break;
     const ultimate = /^Ultimate\b/i.test(name);
-    passive.push({ name, modules: match[2].split(/\s*(?:\+|\/|\bor\b)\s*/i).filter(Boolean).map(value => resolveModuleName(value, isTitan, ultimate)) });
+    // A trailing condition belongs to the last module, even if it mentions alternatives.
+    const [choices, note] = match[2].split(/,\s*(?=only with\b)/i);
+    const modules = choices.split(/\s*(?:\+|\/|\bor\b)\s*/i).filter(Boolean).map((value, index, values) => {
+      const name = resolveModuleName(value, isTitan, ultimate);
+      return note && index === values.length - 1 ? { name, note } : name;
+    });
+    passive.push({ name, modules });
     end = pattern.lastIndex;
   }
   let activeText = flat.slice(end).trim();
