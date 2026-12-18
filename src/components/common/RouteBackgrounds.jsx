@@ -1,4 +1,5 @@
 import { ROUTES_BY_ID } from '../../config/routes';
+import { versionedImageUrl } from '../../utils/imageUrl';
 
 const EASTER_EGG_BACKGROUND = '/backgrounds/easteregg-crimsonhawk-bg.webp';
 
@@ -15,7 +16,7 @@ export function RouteBackgrounds({ activeTab, isEasterEggActive }) {
         data-background-tab={activeTab}
         style={{
           '--bg-active-opacity': isEasterEggActive ? 0.75 : 0.15,
-          backgroundImage: `url('${background}')`,
+          backgroundImage: `url('${versionedImageUrl(background)}')`,
           transform: 'scale(1.02)',
           filter: 'blur(0px)',
         }}

@@ -119,11 +119,17 @@ The cache is saved after a successful sync, with a key based on the manifest's
 contents so unchanged snapshots aren't uploaded again. Cache eviction simply
 causes a fresh download on the next run. No Drive credentials are stored in it.
 
-The generated `public/images/items/` and `public/images/icons/` directories are
-rebuilt before creating the image manifest. This removes stale website images and
+The sync rebuilds `public/images/items/`, `public/images/thumbs/`, and
+`public/images/icons/` before creating the image manifest. This removes stale images and
 restores the standard render when a high-quality override is deleted. Image
 generation errors fail the build; an absent local `sample images/` directory keeps
 existing generated assets for local development.
+
+The production build hashes each image under `public/images/` and
+`public/backgrounds/`, plus `public/banner.webp`. The app adds that hash to
+the image URL as `?v=…`. Replacing a file under the same name changes its URL
+on the next build. Unchanged images stay cached, and thumbnails have their
+own versions.
 
 Run the offline sync regression tests (no credentials or Drive requests):
 

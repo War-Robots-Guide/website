@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { versionedImageUrl } from '../../utils/imageUrl';
 import './AdazahiEasterEgg.css';
 
 export function AdazahiEasterEgg() {
@@ -33,7 +34,7 @@ export function AdazahiEasterEgg() {
       tabIndex={0}
     >
       <img
-        src="/backgrounds/easteregg-adazahi.webp"
+        src={versionedImageUrl('/backgrounds/easteregg-adazahi.webp')}
         alt="Adazahi Easter Egg"
         className="adazahi-avatar"
       />

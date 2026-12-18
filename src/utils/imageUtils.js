@@ -2,6 +2,7 @@ import imageManifest from '../data/image_manifest.json';
 import equipmentUpdates from '../data/equipment_updates.json';
 import equipmentAliases from '../data/equipment_aliases.json';
 import { getEquipmentKey } from './equipmentNames';
+import { versionedImageUrl } from './imageUrl';
 import { MODULE_IMAGE_KEYS, moduleKey, resolveModuleName } from './moduleCatalog';
 
 export function cleanKey(str) {
@@ -47,16 +48,9 @@ export function getRobotImage(name) {
   const baseK = cleanKey(baseName).replace('fuijin', 'fujin').replace(/swordunit$/, 'sword');
 
   if (isUe) {
-    if (imageManifest.items?.[`ultimate${baseK}`]) {
-      return imageManifest.items[`ultimate${baseK}`];
-    }
-    if (imageManifest.items?.[`ue${baseK}`]) {
-      return imageManifest.items[`ue${baseK}`];
-    }
-    if (imageManifest.items?.[k]) {
-      return imageManifest.items[k];
-    }
-    return imageManifest.all_files?.[`ultimate${baseK}`] || imageManifest.all_files?.[`ue${baseK}`] || null;
+    const img = imageManifest.items?.[`ultimate${baseK}`] || imageManifest.items?.[`ue${baseK}`] ||
+      imageManifest.items?.[k] || imageManifest.all_files?.[`ultimate${baseK}`] || imageManifest.all_files?.[`ue${baseK}`];
+    return versionedImageUrl(img || null);
   }
 
   // Non-Ultimate Robot: MUST NOT return an Ultimate image!
@@ -67,7 +61,7 @@ export function getRobotImage(name) {
     if (filename.startsWith('ultimate')) {
       return null;
     }
-    return img;
+    return versionedImageUrl(img);
   }
 
   return null;
@@ -126,7 +120,7 @@ export function getWeaponImage(name, weightClass = '') {
         if (!isUe && fn.startsWith('ultimate')) {
           continue;
         }
-        return match;
+        return versionedImageUrl(match);
       }
     }
   }
@@ -138,11 +132,11 @@ export function getPilotImage(name) {
   if (!name || name === 'N/A' || name.toLowerCase().includes('weapon pilot')) return null;
   const k = cleanKey(name);
   if (imageManifest.pilots?.[k]) {
-    return imageManifest.pilots[k];
+    return versionedImageUrl(imageManifest.pilots[k]);
   }
   for (const [pk, path] of Object.entries(imageManifest.pilots || {})) {
     if (k.includes(pk) || pk.includes(k)) {
-      return path;
+      return versionedImageUrl(path);
     }
   }
   return null;
@@ -153,11 +147,11 @@ export function getDroneImage(name) {
   const clean = name.replace(/\(.*?\)/g, '').split('/')[0].split(',')[0].trim();
   const k = cleanKey(clean);
   if (imageManifest.drones?.[k]) {
-    return imageManifest.drones[k];
+    return versionedImageUrl(imageManifest.drones[k]);
   }
   for (const [dk, path] of Object.entries(imageManifest.drones || {})) {
     if (k.includes(dk) || dk.includes(k)) {
-      return path;
+      return versionedImageUrl(path);
     }
   }
   return null;
@@ -175,7 +169,9 @@ export function getModuleImage(name) {
     ultimateplatedarmorkit: '/module-images/ultimate-plated-armor-kit.png',
     ultimateantimatterreactor: '/module-images/ultimate-antimatter-reactor.png',
   };
-  return imageManifest.modules?.[canonicalKey] || imageManifest.all_files?.[canonicalKey] || overrides[canonicalKey] || imageManifest.modules?.[key] || imageManifest.all_files?.[key] || null;
+  const image = imageManifest.modules?.[canonicalKey] || imageManifest.all_files?.[canonicalKey] ||
+    overrides[canonicalKey] || imageManifest.modules?.[key] || imageManifest.all_files?.[key];
+  return versionedImageUrl(image || null);
 }
 
 export function getItemImage(name, category = '') {
@@ -197,7 +193,7 @@ export function getItemImage(name, category = '') {
 export function getSpecializationIcon(name) {
   if (!name) return null;
   const k = cleanKey(name);
-  return imageManifest.icons?.[k] || null;
+  return versionedImageUrl(imageManifest.icons?.[k] || null);
 }
 
 const ROLE_ICON_MAP = {
@@ -215,7 +211,7 @@ export function getRoleIcon(roleName) {
   if (!roleName) return null;
   const k = cleanKey(roleName);
   const targetKey = ROLE_ICON_MAP[k] || k;
-  return imageManifest.icons?.[targetKey] || imageManifest.icons?.[k] || null;
+  return versionedImageUrl(imageManifest.icons?.[targetKey] || imageManifest.icons?.[k] || null);
 }
 
 // Official release metadata refreshes independently of the workbook. Compare
@@ -226,8 +222,9 @@ export const latestEquipmentUpdate = equipmentUpdates.filter(update => update.ve
 
 export function toThumbnailUrl(imageUrl) {
   if (!imageUrl || typeof imageUrl !== 'string') return imageUrl ?? null;
-  if (imageUrl.startsWith('/images/items/') && /\.webp$/i.test(imageUrl)) {
-    return imageUrl.replace('/images/items/', '/images/thumbs/');
+  const path = imageUrl.split('?', 1)[0];
+  if (path.startsWith('/images/items/') && /\.webp$/i.test(path)) {
+    return versionedImageUrl(path.replace('/images/items/', '/images/thumbs/'));
   }
   return imageUrl;
 }

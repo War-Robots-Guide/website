@@ -1,8 +1,10 @@
+import { versionedImageUrl } from '../../utils/imageUrl';
+
 export function DashboardHero() {
   return (
     <div className="hero-banner" style={{ padding: 0, overflow: 'hidden', position: 'relative' }}>
       <img
-        src="banner.webp"
+        src={versionedImageUrl('/banner.webp')}
         alt="War Robots Hangar Banner"
         className="dashboard-hero-img"
       />

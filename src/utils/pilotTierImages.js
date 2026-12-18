@@ -1,4 +1,5 @@
 import imageManifest from '../data/image_manifest.json';
+import { versionedImageUrl } from './imageUrl';
 
 // These aliases identify the same named pilot; numbered variants remain distinct.
 const aliases = {
@@ -11,5 +12,5 @@ const aliases = {
 export function getPilotTierImage(name) {
   if (!name) return null;
   const key = name.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  return imageManifest.pilots?.[key] || imageManifest.pilots?.[aliases[key]] || null;
+  return versionedImageUrl(imageManifest.pilots?.[key] || imageManifest.pilots?.[aliases[key]] || null);
 }

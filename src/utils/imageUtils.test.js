@@ -195,6 +195,30 @@ it('clears old badges when the latest update introduces no equipment', async () 
   }
 });
 
+it('uses the published content version for each image, including thumbnail-only changes', async () => {
+  vi.resetModules();
+  vi.stubGlobal('__IMAGE_VERSIONS__', {
+    '/images/items/Phantom.webp': 'full',
+    '/images/thumbs/Phantom.webp': 'small',
+    '/images/items/Pathfinder.png': 'robot',
+    '/images/items/LumenL.png': 'weapon',
+    '/images/items/pilot_legend_john_orsted_mini.png': 'pilot',
+    '/images/icons/Beacon Runner.png': 'role',
+  });
+  try {
+    const { getRobotImage, getWeaponImage, getRoleIcon, toThumbnailUrl } = await import('./imageUtils');
+    const { getPilotTierImage } = await import('./pilotTierImages');
+    expect(getRobotImage('Pathfinder')).toBe('/images/items/Pathfinder.png?v=robot');
+    expect(getWeaponImage('Lumen L')).toBe('/images/items/LumenL.png?v=weapon');
+    expect(getRoleIcon('Beacon Runner')).toBe('/images/icons/Beacon Runner.png?v=role');
+    expect(toThumbnailUrl('/images/items/Phantom.webp?v=full')).toBe('/images/thumbs/Phantom.webp?v=small');
+    expect(getPilotTierImage('John Orsted')).toBe('/images/items/pilot_legend_john_orsted_mini.png?v=pilot');
+  } finally {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  }
+});
+
 it('maps .webp item paths to thumbnails while preserving non-webp or non-item paths', () => {
   expect(toThumbnailUrl('/images/items/Phantom.webp')).toBe('/images/thumbs/Phantom.webp');
   expect(toThumbnailUrl('/images/items/Drone Aopo.webp')).toBe('/images/thumbs/Drone Aopo.webp');

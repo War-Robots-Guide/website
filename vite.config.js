@@ -2,12 +2,16 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { configDefaults } from 'vitest/config'
+import { getImageVersions } from './scripts/imageVersions.js'
 
 const offlineShell = 'index.html?offline'
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   base: '/',
+  define: {
+    __IMAGE_VERSIONS__: command === 'build' ? getImageVersions('public') : {},
+  },
   plugins: [
     react(),
     VitePWA({
@@ -58,11 +62,16 @@ export default defineConfig({
         globPatterns: ['**/*.{css,ico,png,svg,webmanifest}', 'index.html'],
         globIgnores: ['images/**'],
         dontCacheBustURLsMatching: /\.[0-9a-f]{8}\./,
-        // Keep the shell revision tied to the build without precaching live URLs.
         manifestTransforms: [async (manifest) => ({
-          manifest: manifest.map((entry) => entry.url === 'index.html'
-            ? { ...entry, url: offlineShell }
-            : entry),
+          manifest: manifest.map((entry) => {
+            // Keep the shell revision tied to the build without precaching live URLs.
+            if (entry.url === 'index.html') return { ...entry, url: offlineShell }
+            // Match PilotSkillsTab's encoded filenames, including commas.
+            if (entry.url.startsWith('pilot-skills/')) {
+              return { ...entry, url: entry.url.split('/').map(encodeURIComponent).join('/') }
+            }
+            return entry
+          }),
         })],
         navigateFallback: null,
         runtimeCaching: [
@@ -78,7 +87,9 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /\/images\/.*\.(?:png|webp|svg)$/,
+            // Only immutable, content-versioned URLs are safe to serve cache-first.
+            urlPattern: ({ sameOrigin, url }) =>
+              sameOrigin && url.pathname.startsWith('/images/') && url.searchParams.has('v'),
             handler: 'CacheFirst',
             options: {
               cacheName: 'item-images-v1',
@@ -106,7 +117,8 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /\/backgrounds\/.*\.webp$/,
+            urlPattern: ({ sameOrigin, url }) =>
+              sameOrigin && (url.pathname.startsWith('/backgrounds/') || url.pathname === '/banner.webp') && url.searchParams.has('v'),
             handler: 'CacheFirst',
             options: {
               cacheName: 'route-backgrounds-v1',
@@ -146,4 +158,4 @@ export default defineConfig({
       }
     }
   }
-})
+}))
